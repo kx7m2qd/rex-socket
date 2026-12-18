@@ -422,7 +422,7 @@ class Rex::Socket::Parameters
   # @return [OpenSSL::SSL::SSLContext]
   attr_accessor :sslctx
 
-  # What version of SSL to use (Auto, SSL2, SSL3, SSL23, TLS1)
+  # What version of SSL to use (Auto, TLS, SSL2, SSL3, SSL23, TLS1, TLS1.1, TLS1.2, TLS1.3)
   # @return [String,Symbol]
   attr_reader :ssl_version
   def ssl_version=(version)
@@ -441,6 +441,8 @@ class Rex::Socket::Parameters
       version = :TLSv1_1
     when 'TLS1.2'
       version = :TLSv1_2
+    when 'TLS1.3'
+      version = :TLSv1_3
     end
 
     @ssl_version = version

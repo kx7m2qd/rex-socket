@@ -46,16 +46,20 @@ begin
   def self.system_ssl_methods
     ssl_context = OpenSSL::SSL::SSLContext
     if ssl_context.const_defined? :METHODS_MAP
-      ssl_context.const_get(:METHODS_MAP).keys
+      methods = ssl_context.const_get(:METHODS_MAP).keys
     else
-      ssl_context::METHODS
+      methods = ssl_context::METHODS
     end
+
+    # OpenSSL has no version specific method for TLS 1.3, so it is never in the lists above
+    methods += [:TLSv1_3] if defined?(OpenSSL::SSL::TLS1_3_VERSION) && !methods.include?(:TLSv1_3)
+    methods
   end
 
   def self.supported_ssl_methods
     @@methods ||= ['Auto', 'TLS'] + system_ssl_methods
       .reject { |method| method.match(/server|client/) }
-      .select {|m| OpenSSL::SSL::SSLContext.new(m) && true rescue false} \
+      .select {|m| Rex::Socket::Ssl.new_ssl_context(m) && true rescue false} \
       .map {|m| m.to_s.sub(/v/, '').sub('_', '.')}
   end
 
@@ -80,7 +84,7 @@ begin
     end
 
     # Build the SSL connection
-    self.sslctx  = OpenSSL::SSL::SSLContext.new(version)
+    self.sslctx  = Rex::Socket::Ssl.new_ssl_context(version)
 
     # writing to the sslkeylogfile is required, it adds support for network capture decryption which is useful to
     # decrypt TLS traffic in wireshark

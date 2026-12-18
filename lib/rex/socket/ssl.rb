@@ -112,6 +112,20 @@ module Rex::Socket::Ssl
   end
 
   #
+  # Create an SSL context that is limited to the requested version.
+  #
+  # @param [Symbol] version One of {Rex::Socket::SslTcp.system_ssl_methods}
+  # @return [::OpenSSL::SSL::SSLContext]
+  def self.new_ssl_context(version)
+    return OpenSSL::SSL::SSLContext.new(version) unless version == :TLSv1_3
+
+    # TLS 1.3 can only be selected with the min / max version, not with an SSL method
+    ctx = OpenSSL::SSL::SSLContext.new
+    ctx.min_version = ctx.max_version = OpenSSL::SSL::TLS1_3_VERSION
+    ctx
+  end
+
+  #
   # Create a new ssl context.  If +ssl_cert+ is not given, generates a new
   # key and a leaf certificate with random values.
   #
@@ -132,7 +146,7 @@ module Rex::Socket::Ssl
         "This version of Ruby does not support the requested SSL/TLS version #{version}"
     end
 
-    ctx = OpenSSL::SSL::SSLContext.new(version)
+    ctx = Rex::Socket::Ssl.new_ssl_context(version)
     ctx.key = key
     ctx.cert = cert
     ctx.extra_chain_cert = chain
